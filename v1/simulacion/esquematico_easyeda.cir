@@ -1,0 +1,33 @@
+* Circuito de esquematico/esquematico.json (EasyEDA), con las mismas conexiones.
+* En el dibujo R5 (10k) y R_AXIAL-0.5 (12k) polarizan a Q2; aqui el segundo se llama R6.
+* La perilla R7 va en serie con el parlante: rserie=1 es el volumen maximo.
+.param vcc=9 amp=0.1 rserie=1
+Vcc vcc 0 {vcc}
+Vin in 0 dc 0 ac 1 sin(0 {amp} 1k)
+C1 in b1 10u
+R1 vcc b1 50k
+R2 b1 0 12k
+R4 vcc c1 500
+R3 e1 0 180
+Q1 c1 b1 e1 2N3904
+C2 c1 b2 10u
+R5 vcc b2 10k
+R6 b2 0 12k
+Q2 vcc b2 e2 2N3904
+R8 e2 0 100
+C3 e2 pot 10u
+R7 pot spk {rserie}
+RSPK spk 0 8
+.model 2N3904 NPN(IS=6.734f BF=416.4 VAF=74.03 IKF=66.78m ISE=6.734f NE=1.259 BR=0.7371 NC=2 RC=1 CJC=3.638p MJC=0.3085 VJC=0.75
++ CJE=4.493p MJE=0.2593 VJE=0.75 TR=239.5n TF=301.2p ITF=0.4 VTF=4 XTF=2 RB=10)
+.control
+op
+print v(b1) v(c1) v(e2) @q1[ic] @q2[ic]
+tran 2u 60m 40m 2u
+fourier 1k v(spk)
+ac dec 40 1 1meg
+let ganancia=vdb(spk)
+meas ac g1k find ganancia at=1k
+meas ac gmax max ganancia
+.endc
+.end

@@ -1,0 +1,300 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-noshorthands,es-lcroman]{babel}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array,microtype,cite}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,},per-mode=symbol,group-minimum-digits=5,group-separator={\,},retain-explicit-plus,range-phrase={ a }}
+\usepackage[american]{circuitikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17,/pgf/number format/use comma,/pgf/number format/1000 sep={},
+  every axis/.append style={font=\footnotesize,line width=0.5pt,grid=major,
+  grid style={gray!25,line width=0.3pt},tick align=outside,tick pos=left,
+  legend style={font=\scriptsize,draw=gray!50,fill=white,cells={anchor=west}}}}
+\definecolor{azul}{RGB}{31,94,168}
+\definecolor{naranja}{RGB}{208,92,20}
+\definecolor{verde}{RGB}{38,130,80}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Amplificador de audio de dos etapas con transistores para un parlante de 8 ohmios},
+  pdfauthor={Maickol A. Fernández Obando, Jordi Pérez Barquero, Gabriel Arguedas Guzmán}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\marca}[3]{\node[circle,draw=white,line width=0.6pt,fill=naranja,text=white,font=\sffamily\bfseries\scriptsize,inner sep=0pt,minimum size=3.6mm] at (#1,#2) {#3};}
+
+\begin{document}
+\renewcommand{\IEEEkeywordsname}{Palabras clave}
+\title{Amplificador de Audio de Dos Etapas\\con Transistores para un Parlante de 8~$\Omega$}
+\author{\IEEEauthorblockN{Maickol A. Fernández Obando}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Electrónica}\\
+\textit{Tecnológico de Costa Rica}\\
+Campus San Carlos\\
+unknownhuman@estudiantec.cr}
+\and
+\IEEEauthorblockN{Jordi Pérez Barquero}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Electrónica}\\
+\textit{Tecnológico de Costa Rica}\\
+Campus San Carlos\\
+jordiperezb@estudiantec.cr}
+\and
+\IEEEauthorblockN{Gabriel Arguedas Guzmán}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Electrónica}\\
+\textit{Tecnológico de Costa Rica}\\
+Campus San Carlos\\
+bel07@estudiantec.cr}}
+\maketitle
+
+\begin{abstract}
+Se presenta el diseño de un amplificador de audio con cuatro transistores que toma la señal de un jack de \qty{3,5}{\milli\metre} y mueve un parlante de \qty{8}{\ohm} con una alimentación de \qty{9}{\volt}. La primera etapa es un emisor común cuya carga se eleva con la salida mediante un condensador (\textit{bootstrap}); la segunda es un seguidor complementario en clase~AB, con un multiplicador de $V_{BE}$ que fija su corriente de reposo sin ningún ajuste. Una sola red de realimentación define la ganancia y el punto de operación. En simulación entrega \qty{0,62}{\watt} con una distorsión del \qty{1}{\percent}, cubre de \qty{20}{\hertz} a \qty{128}{\kilo\hertz} y consume \qty{23}{\milli\ampere} en silencio. El diseño se comprobó con 300 placas de tolerancias aleatorias, con los límites de ganancia de los transistores y con el modelo eléctrico de un parlante real. El circuito completo cabe en una placa de dos capas de \qtyproduct{63,5 x 44}{\milli\metre}, con componentes de inserción que cuestan \num{3,38}~USD, y en una carcasa impresa en 3D.
+\end{abstract}
+\begin{IEEEkeywords}
+amplificador de audio, clase AB, \textit{bootstrap}, multiplicador de $V_{BE}$, realimentación, circuito impreso, ngspice
+\end{IEEEkeywords}
+
+\section{Introducción}
+Un reproductor de audio entrega unos cientos de milivoltios y muy poca corriente, mientras que un parlante de \qty{8}{\ohm} necesita cientos de miliamperios. Un amplificador de dos etapas separa ambas tareas: la primera eleva la tensión y la segunda aporta la corriente. Los integrados de audio resuelven el problema con una sola pieza, pero ocultan las decisiones que interesan en un curso de electrónica discreta: cómo se polariza cada transistor, de dónde sale la excursión de la salida y qué precio tiene cada mejora en consumo o distorsión.
+
+Este trabajo desarrolla el proyecto hasta una placa lista para fabricar, con tres condiciones: alimentación única de \qty{9}{\volt}, una perilla de volumen y ningún ajuste interno. Con tan poca tensión, el reto principal es aprovecharla. Un seguidor de emisor convencional pierde cerca de un voltio en cada extremo, y la corriente de base del transistor superior se agota justo cuando la salida está más alta. Los aportes del artículo son:
+\begin{itemize}
+\item un circuito de cuatro transistores que recupera esa excursión con un condensador y mantiene centrada la salida con una sola realimentación;
+\item un procedimiento de diseño cuyas ecuaciones coinciden con la simulación;
+\item una validación que cubre tolerancias, temperatura, alimentación y carga reactiva, y que se compara de forma automática con el esquemático de fabricación;
+\item una placa compacta, con cada componente localizado en un distribuidor.
+\end{itemize}
+
+\section{Diseño del circuito}
+La Fig.~\ref{fig:circuito} muestra el camino de la señal. Los valores se eligieron de la serie comercial y todos los condensadores electrolíticos tienen su positivo en el punto de mayor tensión.
+
+\begin{figure*}[!t]
+\centering
+\begin{circuitikz}[scale=0.775,transform shape,line width=0.5pt,font=\footnotesize]
+\ctikzset{bipoles/length=0.95cm,tripoles/pmos style/emptycircle,transistors/arrow pos=end}
+% entrada
+\draw (-3.6,2.2) node[left]{$L$} to[R,l=$R_1$,a=\qty{1}{\kilo\ohm},o-] (-1.2,2.2) -- (-1.2,1.35);
+\draw (-3.6,0.5) node[left]{$R$} to[R,l=$R_2$,a=\qty{1}{\kilo\ohm},o-] (-1.2,0.5) -- (-1.2,1.35) node[circ]{} -- (0,1.35) -- (0,1.1);
+\draw (0,1.1) to[pR,n=P,l_=$R_{V1}$,a^={}] (0,-1.1) node[ground]{};
+\node[left] at (-0.35,-0.45) {\qty{10}{\kilo\ohm}};
+\draw (P.wiper) -- ++(0.25,0) coordinate (w) to[C,l=$C_1$,a=\qty{10}{\micro\farad}] ++(1.35,0) to[R,l=$R_3$,a=\qty{1,5}{\kilo\ohm}] (4.4,0) coordinate (n1);
+% etapa 1
+\node[npn] (q1) at (8,0) {}; \node[npn] (q2) at (8,3.6) {}; \node[npn] (q3) at (11.4,5.0) {}; \node[pnp] (q4) at (11.4,1.0) {};
+\draw (n1) -- (q1.B); \draw (n1) node[circ]{} to[R,l_=$R_5$,a^=\qty{4,7}{\kilo\ohm}] (4.4,-1.9) node[ground]{};
+\draw (q1.E) node[ground]{}; \node[right] at (8.05,-0.05) {$Q_1$};
+\draw (5.8,0) node[circ]{} -- (5.8,1.0) to[C,l_=$C_2$,a^=\qty{47}{\pico\farad}] (8,1.0) node[circ]{};
+\draw (q1.C) -- (q2.E); \draw (6.4,5.0) to[R,l_=$R_8$,a^=\qty{1,2}{\kilo\ohm}] (6.4,3.6) to[R,l_=$R_9$,a^=\qty{1,5}{\kilo\ohm}] (6.4,2.2) -- (8,2.2) node[circ]{};
+\draw (6.4,3.6) node[circ]{} -- (q2.B); \node[right] at (8.05,3.6) {$Q_2$};
+\draw (6.4,5.0) -- (8,5.0) node[circ]{} -- (q2.C); \draw (8,5.0) -- (q3.B);
+\draw (8,2.2) -- (9.7,2.2) -- (9.7,1.0) -- (q4.B);
+\draw (8,5.0) to[R,l=$R_7$,a=\qty{150}{\ohm}] (8,6.7) node[circ]{} to[R,l=$R_6$,a=\qty{150}{\ohm}] (8,8.2) node[vcc]{$V_{CC}$};
+% etapa 2
+\draw (q3.C) node[vcc]{$V_{CC}$}; \node[right] at (11.45,5.0) {$Q_3$}; \node[right] at (11.45,1.0) {$Q_4$}; \draw (q4.C) node[ground]{};
+\draw (q3.E) to[R,l=$R_{10}$,a=\qty{0,68}{\ohm}] (11.4,3.0) node[circ]{} to[R,l=$R_{11}$,a=\qty{0,68}{\ohm}] (q4.E);
+\draw (8,6.7) -- (13.7,6.7) to[C,l=$C_3$,a=\qty{220}{\micro\farad}] (13.7,3.0) node[circ]{}; \draw (11.4,3.0) -- (13.7,3.0);
+\draw (13.7,3.0) -- (13.7,-2.5) to[R,l=$R_4$,a=\qty{22}{\kilo\ohm}] (5.8,-2.5) -- (5.8,0);
+\draw (13.7,3.0) to[C,l=$C_4$,a=\qty{1000}{\micro\farad}] (16.3,3.0) node[circ]{};
+\draw (16.3,3.0) to[R,l_=$R_{12}$,a^=\qty{10}{\ohm}] (16.3,1.2) to[C,l_=$C_5$,a^=\qty{100}{\nano\farad}] (16.3,-0.3) node[ground]{};
+\draw (16.3,3.0) -- (18.2,3.0) to[loudspeaker,l=\qty{8}{\ohm}] (18.2,-0.3) node[ground]{};
+\node[azul,above] at (12.6,3.0) {OUT}; \node[azul,above] at (9.3,6.7) {BOOT};
+\end{circuitikz}
+\caption{Circuito del amplificador. $Q_1$ y $Q_2$ son BC547C, $Q_3$ es un BD139 y $Q_4$ un BD140. $Q_2$ se monta entre $Q_3$ y $Q_4$ para seguir su temperatura.}\label{fig:circuito}
+\end{figure*}
+
+\subsection{Etapa de tensión}
+$Q_1$ trabaja en emisor común~\cite{sedra}, con el emisor a tierra para aprovechar toda la alimentación. La realimentación por $R_4$ toma la tensión continua de la salida y la compara con la $V_{BE}$ de $Q_1$, de modo que
+\begin{equation}
+V_{OUT}=V_{BE1}\left(1+\frac{R_4}{R_5}\right)+I_{B1}R_4 .
+\label{eq:vout}
+\end{equation}
+Con $V_{BE1}=\qty{0,69}{\volt}$ e $I_{B1}=\qty{27}{\micro\ampere}$ resultan \qty{4,5}{\volt}, cerca de la mitad de $V_{CC}$. La corriente de colector queda fijada por la carga:
+\begin{equation}
+I_{C1}=\frac{V_{CC}-V_{B3}}{R_6+R_7}=\frac{\qty{8,76}{\volt}-\qty{5,15}{\volt}}{\qty{300}{\ohm}}=\qty{12}{\milli\ampere}.
+\label{eq:ic1}
+\end{equation}
+
+\subsection{\textit{Bootstrap} de la carga}
+Con una carga resistiva simple, la corriente disponible para la base de $Q_3$ disminuye a medida que la salida sube, y el semiciclo positivo se recorta mucho antes que el negativo. $C_3$ conecta la unión de $R_6$ y $R_7$ con la salida, una técnica conocida como \textit{bootstrap}~\cite{self}. Para la señal, ambos extremos de $R_7$ se mueven casi igual, por lo que su corriente se mantiene casi constante durante todo el ciclo y el nodo BOOT puede superar $V_{CC}$. Al mismo tiempo, la carga que ve $Q_1$ aumenta y con ella la ganancia de la etapa, que es la que la realimentación usa para reducir la distorsión.
+
+\subsection{Etapa de corriente y polarización}
+$Q_3$ y $Q_4$ son seguidores complementarios: cada uno conduce en un semiciclo. Para evitar la zona muerta entre ambos, $Q_2$ mantiene entre sus bases una tensión
+\begin{equation}
+V_{BIAS}=V_{BE2}\left(1+\frac{R_8}{R_9}\right)=\num{1,8}\,V_{BE2}\approx\qty{1,27}{\volt},
+\label{eq:vbias}
+\end{equation}
+y la corriente de reposo cumple
+\begin{equation}
+I_Q=\frac{V_{BIAS}-V_{BE3}-V_{BE4}}{R_{10}+R_{11}}.
+\label{eq:iq}
+\end{equation}
+El factor \num{1,8}, menor que 2, compensa que $Q_2$ trabaje con mayor densidad de corriente que los transistores de salida. La $V_{BE}$ de estos baja unos \qty{2}{\milli\volt} por grado; si la polarización no la siguiera, la corriente crecería con el calor. Por eso $Q_2$ se coloca entre los dos, y $R_{10}$ y $R_{11}$ limitan el efecto que quede sin compensar. El valor de \qty{0,68}{\ohm} es un compromiso: con más resistencia la corriente de reposo sería más estable, pero se perdería potencia.
+
+\subsection{Ganancia y volumen}
+En la banda de audio, la ganancia desde el jack hasta el parlante es
+\begin{equation}
+A_V=-\frac{R_4}{R_3+R_S}\cdot\frac{R_{V1}}{R_{V1}+R_1\parallel R_2}\cdot\frac{T}{1+T},
+\label{eq:av}
+\end{equation}
+donde $R_S$ es la resistencia vista desde el cursor hacia el jack y $T$ la ganancia de lazo. Con la perilla al máximo y una fuente de \qty{100}{\ohm} por canal, $R_S=\qty{521}{\ohm}$ y $T=\num{3,85}$ a \qty{1}{\kilo\hertz}, lo que da \num{8,2} (\qty{18,3}{\decibel}). $R_1$ y $R_2$ suman los dos canales sin poner en corto las salidas del reproductor.
+
+El oído percibe el volumen de forma logarítmica, pero los potenciómetros logarítmicos económicos tienen tolerancias amplias. Aquí $R_{V1}$ es lineal~\cite{alps} y $R_3$ carga su cursor: a mitad de recorrido la ganancia baja \qty{12}{\decibel}, el doble que con un divisor lineal sin carga.
+
+\subsection{Alimentación y salida}
+La entrada de \qty{9}{\volt} pasa por un diodo Schottky 1N5817, que protege contra polaridad invertida y pierde solo \qty{0,24}{\volt}, y por un condensador de \qty{1000}{\micro\farad}. El interruptor va después de ese condensador, para que la corriente que lo carga al conectar el adaptador no pase por sus contactos. En la salida, $C_4$ bloquea la tensión continua y fija la frecuencia inferior,
+\begin{equation}
+f_L=\frac{1}{2\pi R_L C_4}=\qty{19,9}{\hertz}.
+\label{eq:fl}
+\end{equation}
+La red $R_{12}$--$C_5$ mantiene una carga resistiva a alta frecuencia, donde la impedancia del parlante aumenta por su inductancia, y $C_2$ limita la banda.
+
+\section{Validación}
+\subsection{Método}
+El circuito se simuló en ngspice~\cite{ngspice} con un programa que ejecuta trece ensayos y comprueba 984 condiciones. Para el BC547C se usó el modelo de NXP. Los modelos del BD139 y el BD140 se ajustaron a su hoja de datos~\cite{bd139}: ganancia de corriente $h_{FE}$ mínima, típica y máxima, $V_{BE}$ y tensión de saturación. El último ensayo exporta la lista de conexiones del esquemático de KiCad y la compara, terminal por terminal, con el circuito simulado, así que lo que se valida es lo que se fabrica. La Tabla~\ref{tab:resumen} reúne los resultados.
+
+\begin{table}[!t]
+\caption{Resultados de la simulación con 9~V y 8~$\Omega$}\label{tab:resumen}
+\centering
+\begin{tabularx}{\columnwidth}{@{}Yr@{}}
+\toprule
+Magnitud & Resultado\\
+\midrule
+Potencia con THD del \qty{1}{\percent} & \qty{0,62}{\watt}\\
+Potencia con THD del \qty{10}{\percent} & \qty{0,94}{\watt}\\
+THD a \qty{50}{\milli\watt} y a \qty{250}{\milli\watt}, \qty{1}{\kilo\hertz} & \qty{0,33}{\percent} y \qty{0,37}{\percent}\\
+Entrada para la potencia nominal & \qty{0,27}{\volt} eficaces\\
+Ganancia máxima & \qty{18,3}{\decibel}\\
+Banda a \qty{-3}{\decibel} & \qty{20}{\hertz} a \qty{128}{\kilo\hertz}\\
+Margen de fase mínimo & \ang{88}\\
+Relación señal a ruido & \qty{105}{\decibel}\\
+Rechazo del rizado de \qty{100}{\hertz} de la fuente & \qty{38}{\decibel}\\
+Corriente en silencio & \qty{23}{\milli\ampere}\\
+Rendimiento a \qty{0,62}{\watt} & \qty{47}{\percent}\\
+Polaridad invertida hasta \qty{12}{\volt} & sin daño, \qty{32}{\micro\ampere}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Potencia y distorsión}
+La Fig.~\ref{fig:thd} muestra la distorsión armónica total (THD) al aumentar la potencia. Con transistores típicos se mantiene por debajo del \qty{0,5}{\percent} hasta unos \qty{350}{\milli\watt} y crece con rapidez cuando la salida llega al límite de la alimentación. El caso menos favorable es la ganancia de corriente mínima que admite el fabricante, 40 a \qty{150}{\milli\ampere}: $Q_1$ no alcanza a entregar toda la corriente de base y la distorsión llega al \qty{1}{\percent} con \qty{102}{\milli\watt}, aunque la potencia con \qty{10}{\percent} sigue siendo de \qty{0,56}{\watt}. Con una pareja muy desigual, de 250 y 40, la distorsión sube al \qty{6,6}{\percent} a volumen alto. Conviene, por tanto, elegir $Q_3$ y $Q_4$ con ganancias parecidas; ambos se clasifican por grupos y un multímetro basta para medirlos.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.975\columnwidth,height=5.4cm,xmode=log,ymode=log,xmin=1,xmax=1000,ymin=0.08,ymax=30,xlabel={Potencia en \qty{8}{\ohm} (mW)},ylabel={THD (\%)},
+ log ticks with fixed point,legend pos=north west]
+\addplot[naranja,line width=0.9pt,dashed] table[x=P,y=THD]{datos/potencia_min.dat}; \addlegendentry{$h_{FE}$ mínima}
+\addplot[azul,line width=1.1pt] table[x=P,y=THD]{datos/potencia_tip.dat}; \addlegendentry{$h_{FE}$ típica}
+\addplot[verde,line width=0.9pt,densely dotted] table[x=P,y=THD]{datos/potencia_max.dat}; \addlegendentry{$h_{FE}$ máxima}
+\draw[gray,line width=0.5pt] (axis cs:1,1) -- (axis cs:1000,1);
+\end{axis}
+\end{tikzpicture}
+\caption{Distorsión a \qty{1}{\kilo\hertz} según la potencia, para los límites de ganancia de $Q_3$ y $Q_4$. La línea gris marca el \qty{1}{\percent}.}\label{fig:thd}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.6cm,xmin=0,xmax=2,ymin=-7,ymax=5,ytick={-4,-2,0,2,4},xlabel={Tiempo (ms)},ylabel={Tensión (V)},legend style={at={(0.5,0.03)},anchor=south},legend columns=2]
+\addplot[azul,line width=1pt] table[x=t,y=a]{datos/ondas.dat}; \addlegendentry{\qty{0,28}{\volt}}
+\addplot[naranja,line width=0.9pt,dashed] table[x=t,y=b]{datos/ondas.dat}; \addlegendentry{\qty{0,45}{\volt}}
+\end{axis}
+\end{tikzpicture}
+\caption{Tensión en el parlante con una entrada cercana a la nominal y con una excesiva (valores eficaces).}\label{fig:ondas}
+\end{figure}
+
+La Fig.~\ref{fig:ondas} compara la salida a una potencia cercana a la nominal con una saturada. El recorte aparece en los dos semiciclos, señal de que el punto de operación aprovecha la excursión disponible. Con seis tonos simultáneos repartidos en los dos canales, el error respecto a la entrada amplificada es del \qty{0,3}{\percent}.
+
+\subsection{Frecuencia y estabilidad}
+La respuesta es plana dentro de \qty{0,6}{\decibel} de \qty{50}{\hertz} a \qty{20}{\kilo\hertz} con una carga resistiva (Fig.~\ref{fig:frec}). Un parlante real no es una resistencia: su impedancia sube en la resonancia y a frecuencias altas. Como la ganancia de lazo es moderada, la salida sigue en parte esos cambios y aumenta hasta \qty{2}{\decibel} con un modelo de parlante de \qty{6,5}{\ohm}, \qty{0,4}{\milli\henry} y una resonancia a \qty{71}{\hertz}. Es el costo de usar pocos transistores.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.8cm,xmode=log,xmin=5,xmax=1e6,ymin=0,ymax=24,xlabel={Frecuencia (Hz)},ylabel={Ganancia (dB)},legend style={at={(0.5,0.05)},anchor=south}]
+\addplot[azul,line width=1.1pt] table[x=f,y=carga]{datos/frecuencia.dat}; \addlegendentry{Resistencia de \qty{8}{\ohm}}
+\addplot[naranja,line width=0.9pt,dashed] table[x=f,y=parlante]{datos/frecuencia.dat}; \addlegendentry{Modelo de parlante}
+\end{axis}
+\end{tikzpicture}
+\caption{Respuesta en frecuencia desde el jack hasta la salida.}\label{fig:frec}
+\end{figure}
+
+La estabilidad se midió abriendo el lazo en $R_4$. El lazo tiene un solo polo dominante y su ganancia llega a la unidad a \qty{94}{\kilo\hertz}. En las 15 combinaciones de carga y ganancia de los transistores, incluidos un cable largo y la salida sin parlante, el margen de fase es de \ang{88} o más, y ninguna oscila después de un escalón.
+
+\subsection{Volumen}
+La Fig.~\ref{fig:vol} muestra la atenuación según la posición de la perilla. La carga de $R_3$ curva la respuesta y reparte mejor los niveles bajos, sin saltos. En el mínimo la señal queda \qty{72}{\decibel} por debajo del máximo.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.975\columnwidth,height=4.4cm,xmin=0,xmax=100,ymin=-40,ymax=2,xlabel={Posición de la perilla (\%)},ylabel={Nivel (dB)},legend pos=south east]
+\addplot[azul,line width=1.1pt,mark=*,mark size=1pt] table[x=pos,y=dB]{datos/volumen.dat}; \addlegendentry{Con la carga de $R_3$}
+\addplot[gray,line width=0.8pt,dashed,domain=1:100,samples=80] {20*log10(x/100)}; \addlegendentry{Divisor lineal}
+\end{axis}
+\end{tikzpicture}
+\caption{Nivel de salida según la posición de $R_{V1}$, respecto al máximo.}\label{fig:vol}
+\end{figure}
+
+\subsection{Tolerancias y temperatura}
+Al no tener ajustes, el circuito debe funcionar con cualquier juego de piezas. Se simularon 300 placas con resistencias dentro del \qty{1}{\percent}, ganancias de corriente en todo su rango, diferencias de $V_{BE}$ de hasta \qty{\pm30}{\milli\volt} por transistor de salida, de \qtyrange{10}{45}{\celsius} y de \qtyrange{8,4}{9,6}{\volt}. La salida en reposo quedó siempre entre \num{4,1} y \qty{4,8}{\volt}, y la corriente de reposo entre \num{3,3} y \qty{24}{\milli\ampere} (Fig.~\ref{fig:reposo}): nunca se anula, que causaría distorsión de cruce, ni alcanza valores que calienten los transistores.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.2cm,ybar interval,xmin=2,xmax=26,ymin=0,xlabel={Corriente de reposo de $Q_3$ (mA)},ylabel={Placas},xtick={2,6,...,26},grid=none,x tick label as interval=false]
+\addplot[draw=azul!80!black,fill=azul!35] table[x=mA,y=placas]{datos/reposo.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Corriente de reposo en 300 placas con tolerancias aleatorias.}\label{fig:reposo}
+\end{figure}
+
+El equilibrio térmico se calculó de forma iterativa, con la potencia disipada en $Q_3$ y $Q_4$ y los \qty{100}{\celsius\per\watt} de la hoja de datos sin disipador. A \qty{25}{\celsius} la unión llega a \qty{50}{\celsius}. En el peor caso, con \qty{40}{\celsius} de ambiente, $V_{BE}$ \qty{30}{\milli\volt} menor en ambos y sin acople térmico con $Q_2$, llega a \qty{67}{\celsius}, lejos del límite de \qty{150}{\celsius}. No hace falta disipador.
+
+\subsection{Alimentación}
+Con \qty{8,4}{\volt} la potencia al \qty{1}{\percent} baja a \qty{0,41}{\watt}, y a \qty{6}{\volt} el circuito todavía entrega \qty{0,2}{\watt} al \qty{10}{\percent}. Una batería alcalina de \qty{9}{\volt} y \qty{500}{\milli\ampere\hour} duraría unas 21~horas en silencio y cerca de 10~horas a \qty{50}{\milli\watt}. Para escuchar a volumen alto es preferible un adaptador, porque la corriente media sube a \qty{141}{\milli\ampere}. Al encender, la carga de $C_4$ produce un golpe breve en el parlante, de \qty{3,6}{\volt} y \qty{19}{\milli\joule}, y el circuito queda estable en \qty{63}{\milli\second}.
+
+\section{Placa}
+La placa (Fig.~\ref{fig:placa}) mide \qtyproduct{63,5 x 44}{\milli\metre}, tiene dos capas y usa solo componentes de inserción, para que se pueda armar a mano. La señal avanza de izquierda a derecha: jack y perilla, etapa de tensión, etapa de corriente y bornera del parlante. La entrada de \qty{9}{\volt} y el interruptor están en el borde superior.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\node[inner sep=0] (p) {\includegraphics[width=\columnwidth]{figuras/placa.jpg}};
+\begin{scope}[shift={(p.south west)},x={(p.south east)},y={(p.north west)}]
+\marca{0.275}{0.79}{1}\marca{0.41}{0.90}{2}\marca{0.17}{0.53}{3}\marca{0.255}{0.24}{4}\marca{0.44}{0.40}{5}\marca{0.60}{0.40}{6}\marca{0.915}{0.70}{7}
+\end{scope}
+\end{tikzpicture}
+\caption{Modelo de la placa, de \qtyproduct{63,5 x 44}{\milli\metre}. 1:~entrada de \qty{9}{\volt}; 2:~interruptor; 3:~jack de audio; 4:~perilla de volumen; 5:~etapa de tensión; 6:~etapa de corriente, con $Q_2$ entre $Q_3$ y $Q_4$; 7:~bornera del parlante.}\label{fig:placa}
+\end{figure}
+
+El ancho de las pistas depende de lo que conducen: \qty{1}{\milli\metre} en la alimentación y la salida, \qty{0,6}{\milli\metre} en los nodos de excitación y \qty{0,4}{\milli\metre} en la señal. Las dos caras tienen un plano de tierra sin islas (Fig.~\ref{fig:cobre}) y toda la placa necesita una sola vía. La corriente del parlante regresa por la parte superior, entre la bornera y $C_6$, lejos del jack y de la perilla, cuyo cuerpo metálico también va a tierra. La revisión de reglas eléctricas y la de fabricación, con los límites de JLCPCB~\cite{jlc}, terminan sin errores. Las 31 piezas corresponden a 23 referencias comerciales con existencias comprobadas en LCSC, y suman \num{3,38}~USD por placa.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.49\columnwidth]{figuras/cobre_superior.png}\hfill\includegraphics[width=0.49\columnwidth]{figuras/cobre_inferior.png}
+\caption{Cobre de la cara superior (izquierda) y de la inferior (derecha), ambas vistas desde arriba.}\label{fig:cobre}
+\end{figure}
+
+\section{Carcasa}
+La carcasa (Fig.~\ref{fig:carcasa}) se modeló en Autodesk Fusion sobre el modelo tridimensional de la placa. Mide \qtyproduct{69,3 x 49,8 x 28}{\milli\metre} y se imprime en cuatro piezas sin soportes: base, tapa, perilla y un separador que lleva el LED hasta la tapa. La unión entre base y tapa pasa por el centro del jack, de modo que la placa entra recta aunque el jack y el interruptor sobresalgan de su borde. Cuatro tornillos M3 sujetan a la vez la base, la placa y la tapa.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/carcasa.jpg}
+\caption{Carcasa cerrada y vista explosionada.}\label{fig:carcasa}
+\end{figure}
+
+Las ranuras del frente y de la tapa dejan circular el aire junto a $Q_3$ y $Q_4$. La orientación de la perilla se obtuvo de la hoja de datos del potenciómetro~\cite{alps}, que gira \ang{280}. En el modelo no hay interferencias entre las piezas, la placa y los tornillos.
+
+\section{Limitaciones}
+Todos los resultados provienen de la simulación: la placa todavía no se ha fabricado ni medido, y la carcasa no se ha impreso. El cálculo térmico corresponde a la placa al aire libre. Los modelos del BD139 y el BD140 reproducen los valores de la hoja de datos, pero no una pieza concreta, y la distorsión real dependerá de la pareja que se instale. La potencia alcanza para escuchar en una habitación con un parlante eficiente, no para sonorizar un espacio grande. Las primeras mediciones previstas son la tensión de OUT, la corriente de reposo a través de $R_{10}$ y la potencia con una carga resistiva de \qty{8}{\ohm}.
+
+\section{Conclusiones}
+Cuatro transistores bastan para llevar la señal de un reproductor a un parlante de \qty{8}{\ohm} con \qty{9}{\volt}, con \qty{0,62}{\watt} y una distorsión del \qty{1}{\percent}. El condensador de \textit{bootstrap} permite usar casi toda la alimentación, y una sola red de realimentación fija la ganancia, centra la salida y reduce la distorsión. El multiplicador de $V_{BE}$, junto con las resistencias de emisor, mantiene la corriente de reposo en un rango seguro para todas las tolerancias simuladas, sin ningún ajuste.
+
+La principal limitación es la dependencia de la ganancia de corriente de los transistores de salida, que se puede reducir eligiendo una pareja similar. El diseño está listo para fabricarse, y el paso pendiente es comparar estas cifras con mediciones en la placa.
+
+\begin{thebibliography}{99}
+\bibitem{sedra} A. S. Sedra y K. C. Smith, \textit{Microelectronic Circuits}, 7.ª ed. Nueva York: Oxford University Press, 2015.
+\bibitem{self} D. Self, \textit{Audio Power Amplifier Design}, 6.ª ed. Burlington: Focal Press, 2013.
+\bibitem{alps} ALPS ALPINE, «RK09K/RK09D: 9mm size insulated shaft snap-in type», hoja de datos. [En línea]. Disponible en: \url{https://www.lcsc.com/product-detail/C202373.html}
+\bibitem{ngspice} «ngspice: open source SPICE simulator». [En línea]. Disponible en: \url{https://ngspice.sourceforge.io}
+\bibitem{bd139} STMicroelectronics, «BD135, BD136, BD139, BD140: complementary low voltage transistor», hoja de datos, rev. 5, mayo de 2008. [En línea]. Disponible en: \url{https://www.lcsc.com/product-detail/C27866.html}
+\bibitem{jlc} JLCPCB, «PCB manufacturing \& assembly capabilities». [En línea]. Disponible en: \url{https://jlcpcb.com/capabilities/pcb-capabilities}. Consultado el 23 de diciembre de 2026.
+\end{thebibliography}
+\end{document}

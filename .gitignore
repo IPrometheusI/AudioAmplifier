@@ -1,0 +1,42 @@
+# Archivos locales de macOS y Windows
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# Auxiliares de LaTeX
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex.gz
+/v2/paper/out.txt
+/v1/informe/Audio_Amplifier-output/
+
+# KiCad: archivos locales y respaldos
+*.kicad_prl
+*-backups/
+.mcp-backups/
+.history/
+_autosave-*
+*.kicad_*-bak
+fp-info-cache
+*.lck
+
+# Material de terceros sin licencia para redistribuirlo: solo en la copia local
+/v1/audio/fergalicious.mp3
+/v1/audio/fergalicious_clip.wav
+/v1/Datasheets/*.PDF
+
+# Cachés locales de Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Salidas interactivas de SPICE
+*.raw
+*.prn
+
+# Configuración local de Claude Code
+.claude/settings.local.json

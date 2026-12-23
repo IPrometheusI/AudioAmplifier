@@ -1,0 +1,16 @@
+carga,hFE,sobreimpulso_%,residuo_mV
+8ohm,min,0.349507,0.000251423
+8ohm,tip,0.630774,1.16237e-05
+8ohm,max,0.748944,0.000176678
+parlante,min,35.7491,0.150188
+parlante,tip,18.9516,0.142957
+parlante,max,10.6362,0.0984911
+parlante+10nF,min,35.7284,0.150312
+parlante+10nF,tip,18.9574,0.143025
+parlante+10nF,max,10.6534,0.0985121
+8ohm+100nF,min,0.347173,0.000255431
+8ohm+100nF,tip,0.629555,1.16776e-05
+8ohm+100nF,max,0.752317,0.000172552
+sin carga,min,1.03077,0.000626819
+sin carga,tip,1.05065,0.000638786
+sin carga,max,1.02822,0.000565395

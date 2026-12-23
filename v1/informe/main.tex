@@ -1,0 +1,1047 @@
+\documentclass[a4paper,12pt]{article}
+
+% === PAQUETES ===
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\geometry{margin=2.5cm, headheight=14pt}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, citecolor=blue!60!black}
+
+\sisetup{per-mode=symbol, inter-unit-product=\ensuremath{\cdot}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Amplificador de Audio Clase AB}
+\fancyhead[R]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Comando para placeholders de imagenes
+\newcommand{\imagenplaceholder}[2]{%
+  \begin{center}
+    \fbox{\parbox{0.8\textwidth}{\centering\vspace{2cm}%
+    \textcolor{gray}{\Large\textbf{#1}}\\[0.5cm]%
+    \textcolor{gray}{\small Archivo: \texttt{#2}}%
+    \vspace{2cm}}}
+  \end{center}
+}
+
+\title{\textbf{Amplificador de Audio Clase AB\\Push-Pull Complementario}\\[0.5cm]
+\large An\'alisis Matem\'atico Completo y Gu\'ia de Ensamblaje}
+\author{Proyecto Discretos}
+\date{Abril 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+%=============================================================================
+\section{Introducci\'on}
+%=============================================================================
+
+Este documento presenta el an\'alisis matem\'atico completo de un amplificador de audio
+de dos etapas con topolog\'ia Clase AB push-pull complementario, dise\~nado para amplificar
+la se\~nal t\'ipica de un jack de audio de PC (\(\sim\SI{200}{\milli\volt_{pp}}\)) hasta
+niveles audibles en un parlante de \SI{8}{\ohm} (\(\sim\SI{1.8}{\volt_{pp}}\)).
+
+El an\'alisis se realiza por etapas, siguiendo la metodolog\'ia cl\'asica de circuitos
+discretos:
+\begin{enumerate}
+  \item \textbf{An\'alisis DC} --- Punto de operaci\'on (polarizaci\'on) de cada transistor.
+  \item \textbf{An\'alisis AC} --- Modelo de peque\~na se\~nal, ganancia e impedancias.
+  \item \textbf{An\'alisis en frecuencia} --- Polos, ceros y ancho de banda.
+\end{enumerate}
+
+\subsection{Especificaciones de dise\~no}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Par\'ametro} & \textbf{Valor} \\
+\midrule
+Alimentaci\'on (\(V_{CC}\)) & \SI{12}{\volt} DC \\
+Se\~nal de entrada & \(\sim\SI{200}{\milli\volt_{pp}}\) (jack PC) \\
+Se\~nal de salida m\'axima & \(\sim\SI{1.8}{\volt_{pp}}\) en \SI{8}{\ohm} \\
+Ganancia de voltaje & \(\sim 9\times\) \\
+Carga & Parlante de \SI{8}{\ohm} \\
+Control de volumen & Potenci\'ometro de \SI{10}{\kilo\ohm} \\
+Rango de audio & \SI{20}{\hertz} -- \SI{20}{\kilo\hertz} \\
+\bottomrule
+\end{tabular}
+\caption{Especificaciones del amplificador.}
+\end{table}
+
+%=============================================================================
+\section{Descripci\'on General del Circuito}
+%=============================================================================
+
+El circuito consta de tres bloques funcionales:
+
+\begin{enumerate}
+  \item \textbf{Potenci\'ometro de volumen} (\SI{10}{\kilo\ohm}): divisor resistivo
+        variable que aten\'ua la se\~nal de entrada antes de la amplificaci\'on.
+
+  \item \textbf{Etapa 1 --- Amplificador de voltaje} (Q1, 2N3904): configuraci\'on
+        emisor com\'un con degeneraci\'on parcial de emisor. Proporciona la ganancia
+        de voltaje del sistema (\(\sim 14\times\) en voltaje).
+
+  \item \textbf{Etapa 2 --- Push-pull complementario} (Q2 NPN + Q3 PNP): par de
+        seguidores de emisor en configuraci\'on push-pull Clase AB. Proporciona
+        ganancia de corriente para manejar la carga de \SI{8}{\ohm}, con polarizaci\'on
+        mediante multiplicador \(V_{BE}\) (Qbias) para eliminar la distorsi\'on de cruce.
+\end{enumerate}
+
+\subsection{Lista de componentes}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llll}
+\toprule
+\textbf{Componente} & \textbf{Valor} & \textbf{Funci\'on} \\
+\midrule
+$V_{CC}$ & \SI{12}{\volt} DC & Alimentaci\'on \\
+$R_{pot}$ & \SI{10}{\kilo\ohm} & Potenci\'ometro de volumen \\
+$C_1$ & \SI{47}{\micro\farad} & Acoplamiento AC de entrada \\
+$R_1$ & \SI{56}{\kilo\ohm} & Divisor de base Q1 (superior) \\
+$R_2$ & \SI{10}{\kilo\ohm} & Divisor de base Q1 (inferior) \\
+$R_C$ & \SI{3.9}{\kilo\ohm} & Resistencia de colector Q1 \\
+$R_{E1}$ & \SI{47}{\ohm} & Degeneraci\'on de emisor (sin bypass) \\
+$R_{E2}$ & \SI{680}{\ohm} & Estabilizaci\'on de emisor (con bypass) \\
+$C_E$ & \SI{47}{\micro\farad} & Bypass de $R_{E2}$ \\
+Q1 & 2N3904 (NPN) & Amplificador de voltaje \\
+$Q_{bias}$ & 2N3904 (NPN) & Multiplicador $V_{BE}$ \\
+$R_{top}$ & \SI{4.7}{\kilo\ohm} & Multiplicador $V_{BE}$ (superior) \\
+$R_{bot}$ & \SI{3.9}{\kilo\ohm} & Multiplicador $V_{BE}$ (inferior) \\
+Q2 & 2N3904 (NPN) & Push-pull (semiciclo positivo) \\
+Q3 & 2N3906 (PNP) & Push-pull (semiciclo negativo) \\
+$C_{out}$ & \SI{470}{\micro\farad} & Acoplamiento AC de salida \\
+$R_{SPK}$ & \SI{8}{\ohm} & Parlante \\
+\bottomrule
+\end{tabular}
+\caption{Lista de componentes (BOM).}
+\end{table}
+
+%=============================================================================
+\section{Esquem\'atico Completo}
+%=============================================================================
+
+% >>> PENDIENTE: agregar img/esquematico.png <<<
+\imagenplaceholder{Esquem\'atico completo del amplificador\\(captura de LTspice o EasyEDA)}{img/esquematico.png}
+
+\begin{figure}[H]
+\caption{Esquem\'atico del amplificador Clase AB push-pull complementario.}
+\label{fig:esquematico}
+\end{figure}
+
+%=============================================================================
+\section{An\'alisis DC --- Punto de Operaci\'on}
+\label{sec:dc}
+%=============================================================================
+
+El an\'alisis DC determina las corrientes y voltajes de reposo (sin se\~nal) de cada
+transistor. Todos los condensadores se tratan como \textbf{circuitos abiertos} en DC,
+ya que bloquean la corriente continua.
+
+\medskip
+\noindent\textit{Recordatorio: Para un transistor BJT en zona activa directa,
+\(V_{BE} \approx \SI{0.7}{\volt}\) y \(I_C = \beta \cdot I_B \approx I_E\)
+(cuando \(\beta \gg 1\)).}
+
+%-----------------------------------------------------------------------------
+\subsection{Etapa 1: Amplificador de Voltaje (Q1 --- Emisor Com\'un)}
+%-----------------------------------------------------------------------------
+
+Q1 est\'a polarizado mediante un divisor de voltaje \(R_1\)-\(R_2\) en la base.
+La estabilidad t\'ermica se garantiza con las resistencias de emisor
+\(R_{E1} + R_{E2}\).
+
+\subsubsection{Voltaje en la base de Q1}
+
+Aplicando el teorema de Th\'evenin al divisor de base:
+\begin{equation}
+V_{B1} = V_{CC} \cdot \frac{R_2}{R_1 + R_2}
+       = 12 \cdot \frac{10\text{k}}{56\text{k} + 10\text{k}}
+       = 12 \cdot \frac{10}{66}
+       = \SI{1.818}{\volt}
+\label{eq:vb1}
+\end{equation}
+
+\noindent\textit{Validaci\'on:} La corriente del divisor es
+\(I_{div} = V_{CC}/(R_1+R_2) = 12/\SI{66}{\kilo\ohm} = \SI{0.182}{\milli\ampere}\).
+La corriente de base ser\'a \(I_B \approx \SI{3.7}{\micro\ampere}\), lo cual es
+\(\sim 2\%\) de \(I_{div}\). El divisor es suficientemente ``r\'igido'' para que la
+aproximaci\'on sea v\'alida (regla pr\'actica: \(I_{div} > 10 \cdot I_B\)).
+
+\subsubsection{Corriente de colector de Q1}
+
+\begin{align}
+V_{E1} &= V_{B1} - V_{BE} = 1.818 - 0.7 = \SI{1.118}{\volt} \label{eq:ve1} \\[6pt]
+I_{E1} &= \frac{V_{E1}}{R_{E1} + R_{E2}} = \frac{1.118}{47 + 680}
+        = \frac{1.118}{727} = \SI{1.538}{\milli\ampere} \label{eq:ie1} \\[6pt]
+I_{C1} &\approx I_{E1} \cdot \frac{\beta}{\beta + 1}
+        = 1.538 \cdot \frac{416.4}{417.4} = \SI{1.534}{\milli\ampere} \label{eq:ic1}
+\end{align}
+
+En la simulaci\'on SPICE se obtiene \(I_{C1} = \SI{1.45}{\milli\ampere}\), cercano
+al c\'alculo te\'orico. La diferencia se debe a efectos de segundo orden (Early,
+\(V_{BE}\) exacto, corriente de base en el divisor).
+
+\subsubsection{Voltaje en el colector de Q1}
+
+El nodo del colector de Q1 (\texttt{q1c}) se conecta al emisor de \(Q_{bias}\) y
+a la base de Q3. Su voltaje queda determinado por la ca\'ida en \(R_C\) y el
+multiplicador \(V_{BE}\):
+
+De la simulaci\'on: \(V(q1c) \approx \SI{4.87}{\volt}\).
+
+%-----------------------------------------------------------------------------
+\subsection{Red de Polarizaci\'on Clase AB (Multiplicador \texorpdfstring{$V_{BE}$}{Vbe})}
+\label{sec:vbe_mult}
+%-----------------------------------------------------------------------------
+
+El \textbf{multiplicador \(V_{BE}\)} (tambi\'en llamado ``diodo de goma'') es un
+circuito clave que genera un voltaje de polarizaci\'on ajustable entre las bases
+de Q2 y Q3, eliminando la \textbf{distorsi\'on de cruce} (crossover distortion).
+
+\subsubsection{Principio de funcionamiento}
+
+\(Q_{bias}\) opera como un regulador de voltaje de dos terminales. La corriente que
+entra por su colector (\texttt{q2b}) sale por su emisor (\texttt{q1c}), manteniendo
+un voltaje constante entre ambos nodos:
+
+\begin{equation}
+V_{bias} = V_{BE,Qbias} \cdot \left(1 + \frac{R_{top}}{R_{bot}}\right)
+\label{eq:vbias}
+\end{equation}
+
+\noindent\textit{Derivaci\'on:} La corriente por \(R_{bot}\) es
+\(I_{Rbot} = V_{BE,Qbias}/R_{bot}\). Como \(I_B \ll I_{Rbot}\), la corriente
+por \(R_{top}\) es aproximadamente igual: \(I_{Rtop} \approx I_{Rbot}\).
+El voltaje total es:
+\[
+V_{bias} = I_{Rtop} \cdot R_{top} + V_{BE,Qbias}
+         = \frac{V_{BE}}{R_{bot}} \cdot R_{top} + V_{BE}
+         = V_{BE}\left(1 + \frac{R_{top}}{R_{bot}}\right)
+\]
+
+Sustituyendo valores:
+\begin{equation}
+V_{bias} = 0.7 \cdot \left(1 + \frac{4.7\text{k}}{3.9\text{k}}\right)
+         = 0.7 \cdot 2.205
+         = \SI{1.544}{\volt}
+\label{eq:vbias_num}
+\end{equation}
+
+\subsubsection{Prop\'osito: eliminar la distorsi\'on de cruce}
+
+Para que Q2 (NPN) y Q3 (PNP) conduzcan simult\'aneamente en reposo (Clase AB),
+se necesita que \(V_{bias} \geq V_{BE,Q2} + V_{EB,Q3} \approx 2 \times 0.7
+= \SI{1.4}{\volt}\).
+
+Nuestro \(V_{bias} = \SI{1.544}{\volt}\) proporciona un exceso de
+\(\Delta V = 1.544 - 1.4 = \SI{0.144}{\volt}\), que establece una corriente
+de reposo (\textit{quiescent current}) en Q2 y Q3. Esto asegura que ambos
+transistores est\'en ligeramente encendidos en todo momento, eliminando la
+``zona muerta'' alrededor de \(v_{in} = 0\).
+
+De la simulaci\'on: \(I_{C,Q2} = I_{C,Q3} \approx \SI{16}{\milli\ampere}\)
+(corriente de reposo).
+
+%-----------------------------------------------------------------------------
+\subsection{Etapa 2: Push-Pull Complementario (Q2, Q3)}
+%-----------------------------------------------------------------------------
+
+Q2 (NPN, seguidor de emisor) y Q3 (PNP, seguidor de emisor) forman un par
+complementario push-pull. Ambos emisores se conectan al nodo de salida
+(\texttt{out}).
+
+\subsubsection{Voltaje de salida en reposo}
+
+\begin{equation}
+V_{out} = V(q2b) - V_{BE,Q2} = V(q1c) + V_{EB,Q3}
+\end{equation}
+
+El circuito se dise\~na para que \(V_{out} \approx V_{CC}/2 = \SI{6}{\volt}\),
+centr\'andolo en el rango de excursi\'on para m\'axima amplitud sim\'etrica.
+
+De la simulaci\'on: \(V_{out} \approx \SI{5.57}{\volt}\).
+
+\subsubsection{Operaci\'on con se\~nal}
+
+\begin{itemize}
+  \item \textbf{Semiciclo positivo} de la se\~nal en las bases: Q2 conduce m\'as,
+        Q3 conduce menos. La corriente fluye de \(V_{CC}\) a trav\'es de Q2 hacia
+        el parlante.
+  \item \textbf{Semiciclo negativo}: Q3 conduce m\'as, Q2 conduce menos. La corriente
+        fluye del parlante a trav\'es de Q3 hacia tierra.
+  \item \textbf{Cerca de cero}: Ambos transistores conducen su corriente de reposo,
+        asegurando una transici\'on suave (Clase AB).
+\end{itemize}
+
+%-----------------------------------------------------------------------------
+\subsection{Resumen del Punto de Operaci\'on DC}
+%-----------------------------------------------------------------------------
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Par\'ametro} & \textbf{C\'alculo te\'orico} & \textbf{Simulaci\'on SPICE} \\
+\midrule
+\(V_{B1}\) & \SI{1.818}{\volt} & \(\sim\SI{1.82}{\volt}\) \\
+\(V_{E1}\) & \SI{1.118}{\volt} & \(\sim\SI{1.10}{\volt}\) \\
+\(I_{C1}\) & \SI{1.53}{\milli\ampere} & \SI{1.45}{\milli\ampere} \\
+\(V(q1c)\) & --- & \(\sim\SI{4.87}{\volt}\) \\
+\(V(q2b)\) & --- & \(\sim\SI{6.27}{\volt}\) \\
+\(V_{bias}\) & \SI{1.544}{\volt} & \SI{1.52}{\volt} \\
+\(V_{out}\) & \(\sim\SI{6}{\volt}\) & \SI{5.57}{\volt} \\
+\(I_{C,Q2} = I_{C,Q3}\) & --- & \(\sim\SI{16}{\milli\ampere}\) \\
+\bottomrule
+\end{tabular}
+\caption{Punto de operaci\'on DC: c\'alculo vs.\ simulaci\'on.}
+\label{tab:dc_op}
+\end{table}
+
+%=============================================================================
+\section{An\'alisis AC --- Peque\~na Se\~nal}
+\label{sec:ac}
+%=============================================================================
+
+Para el an\'alisis AC (peque\~na se\~nal), se aplican las siguientes reglas:
+\begin{itemize}
+  \item Las fuentes DC se reemplazan por \textbf{cortocircuitos} (\(V_{CC} \to\) tierra).
+  \item Los condensadores de acoplamiento (\(C_1\), \(C_{out}\)) y bypass (\(C_E\))
+        se reemplazan por \textbf{cortocircuitos} (a frecuencias medias).
+  \item Cada transistor se sustituye por su \textbf{modelo h\'ibrido-\(\pi\)}.
+\end{itemize}
+
+%-----------------------------------------------------------------------------
+\subsection{Par\'ametros de peque\~na se\~nal}
+%-----------------------------------------------------------------------------
+
+Los par\'ametros de peque\~na se\~nal dependen del punto de operaci\'on DC.
+El voltaje t\'ermico es \(V_T = kT/q \approx \SI{26}{\milli\volt}\) a
+\SI{27}{\celsius}.
+
+\subsubsection{Q1 (2N3904, etapa de voltaje)}
+
+\begin{align}
+g_{m1} &= \frac{I_{C1}}{V_T} = \frac{\SI{1.45}{\milli\ampere}}{\SI{26}{\milli\volt}}
+        = \SI{55.8}{\milli\ampere\per\volt} \label{eq:gm1} \\[6pt]
+r_{\pi 1} &= \frac{\beta_1}{g_{m1}} = \frac{416.4}{55.8 \times 10^{-3}}
+            = \SI{7.46}{\kilo\ohm} \label{eq:rpi1} \\[6pt]
+r_{e1}' &= \frac{1}{g_{m1}} = \frac{V_T}{I_{C1}}
+          = \frac{26}{1.45} = \SI{17.9}{\ohm} \label{eq:re1} \\[6pt]
+r_{o1} &= \frac{V_{AF}}{I_{C1}} = \frac{74.03}{1.45 \times 10^{-3}}
+         = \SI{51.1}{\kilo\ohm} \label{eq:ro1}
+\end{align}
+
+\noindent\textit{Recordatorio:}
+\begin{itemize}[nosep]
+  \item \(g_m\): transconductancia --- cu\'anto cambia \(I_C\) por cada volt de cambio en \(V_{BE}\).
+  \item \(r_\pi\): resistencia de entrada vista desde la base.
+  \item \(r_e'\): resistencia intr\'inseca del emisor.
+  \item \(r_o\): resistencia de salida debida al efecto Early (\(V_{AF}\)).
+\end{itemize}
+
+\subsubsection{Q2 (2N3904, push-pull NPN) y Q3 (2N3906, push-pull PNP)}
+
+Con \(I_{C,Q2} = I_{C,Q3} \approx \SI{16.1}{\milli\ampere}\):
+
+\begin{align}
+g_{m2} = g_{m3} &= \frac{16.1 \times 10^{-3}}{26 \times 10^{-3}}
+                  = \SI{619}{\milli\ampere\per\volt} \\[4pt]
+r_{e2}' = r_{e3}' &= \frac{1}{619 \times 10^{-3}} = \SI{1.62}{\ohm} \\[4pt]
+r_{\pi 2} &= \frac{\beta_2}{g_{m2}} = \frac{416.4}{0.619} = \SI{672}{\ohm} \\[4pt]
+r_{\pi 3} &= \frac{\beta_3}{g_{m3}} = \frac{180.7}{0.619} = \SI{292}{\ohm}
+\end{align}
+
+%-----------------------------------------------------------------------------
+\subsection{Ganancia de la Etapa 1 (Emisor Com\'un con Degeneraci\'on)}
+\label{sec:gain_stage1}
+%-----------------------------------------------------------------------------
+
+La configuraci\'on emisor com\'un con degeneraci\'on parcial tiene la siguiente
+ganancia de voltaje:
+
+\begin{equation}
+\boxed{A_{v1} = -\frac{R_L^{(1)}}{r_{e1}' + R_{E1}}}
+\label{eq:av1}
+\end{equation}
+
+donde \(R_L^{(1)}\) es la carga efectiva AC vista desde el colector de Q1,
+y \(R_{E1} = \SI{47}{\ohm}\) es la resistencia de emisor \textit{no} derivada
+por \(C_E\) (la resistencia \(R_{E2}\) est\'a en cortocircuito por \(C_E\) a
+frecuencias medias).
+
+\noindent\textit{Nota: El signo negativo indica inversi\'on de fase (caracter\'istica
+del emisor com\'un).}
+
+\subsubsection{Carga efectiva en el colector de Q1}
+
+El multiplicador \(V_{BE}\) presenta una impedancia AC muy baja
+(\(\sim\SI{50}{\ohm}\)), por lo que para una primera aproximaci\'on se
+modela como cortocircuito. Esto significa que los nodos \texttt{q2b} y
+\texttt{q1c} est\'an al mismo potencial AC.
+
+La carga vista desde el colector de Q1 es entonces el paralelo de:
+\begin{itemize}
+  \item \(R_C = \SI{3.9}{\kilo\ohm}\) (a tierra AC, ya que \(V_{CC}\) es tierra AC)
+  \item Impedancia de entrada de Q2 (base en \texttt{q2b}):
+        \[Z_{in,Q2} = r_{\pi 2} + (1 + \beta_2) \cdot R_{SPK}
+                     = 672 + 417.4 \times 8 = \SI{4011}{\ohm}\]
+  \item Impedancia de entrada de Q3 (base en \texttt{q1c}):
+        \[Z_{in,Q3} = r_{\pi 3} + (1 + \beta_3) \cdot R_{SPK}
+                     = 292 + 181.7 \times 8 = \SI{1746}{\ohm}\]
+\end{itemize}
+
+\begin{equation}
+R_L^{(1)} = R_C \| Z_{in,Q2} \| Z_{in,Q3}
+           = \left(\frac{1}{3900} + \frac{1}{4011} + \frac{1}{1746}\right)^{-1}
+           = \SI{928}{\ohm}
+\label{eq:rl1}
+\end{equation}
+
+\subsubsection{Ganancia de voltaje de la Etapa 1}
+
+\begin{equation}
+A_{v1} = -\frac{928}{17.9 + 47} = -\frac{928}{64.9} \approx -14.3
+\label{eq:av1_num}
+\end{equation}
+
+La ganancia de esta etapa es aproximadamente \(\mathbf{14.3}\) con inversi\'on de fase.
+
+%-----------------------------------------------------------------------------
+\subsection{Ganancia de la Etapa 2 (Push-Pull Seguidor de Emisor)}
+\label{sec:gain_stage2}
+%-----------------------------------------------------------------------------
+
+Cada transistor del push-pull opera como \textbf{seguidor de emisor} (colector com\'un),
+cuya ganancia de voltaje es ligeramente menor que 1:
+
+\begin{equation}
+A_{v2} = \frac{R_{SPK}}{R_{SPK} + R_{out,EF}}
+\label{eq:av2}
+\end{equation}
+
+donde \(R_{out,EF}\) es la impedancia de salida del seguidor de emisor, que incluye
+la resistencia intr\'inseca del emisor m\'as la impedancia de fuente reflejada:
+
+\begin{equation}
+R_{out,EF} = r_e' + \frac{R_{fuente}}{1 + \beta}
+\label{eq:rout_ef}
+\end{equation}
+
+\subsubsection{Para Q2 (NPN)}
+
+La impedancia de fuente en la base de Q2 es la impedancia vista en
+\texttt{q2b}:
+\[R_{fuente,Q2} \approx R_C \| (Z_{VBE} + r_{o1} \| Z_{in,Q3})
+                \approx \SI{3.9}{\kilo\ohm} \| \SI{1.7}{\kilo\ohm}
+                \approx \SI{1.2}{\kilo\ohm}\]
+
+\begin{equation}
+R_{out,Q2} = 1.62 + \frac{1200}{417.4} = 1.62 + 2.87 = \SI{4.5}{\ohm}
+\end{equation}
+
+\begin{equation}
+A_{v2,Q2} = \frac{8}{8 + 4.5} = 0.64
+\end{equation}
+
+\subsubsection{Para Q3 (PNP)}
+
+\[R_{fuente,Q3} \approx r_{o1} \| (Z_{VBE} + R_C \| Z_{in,Q2})
+                \approx \SI{51}{\kilo\ohm} \| \SI{2.0}{\kilo\ohm}
+                \approx \SI{1.95}{\kilo\ohm}\]
+
+\begin{equation}
+R_{out,Q3} = 1.62 + \frac{1950}{181.7} = 1.62 + 10.7 = \SI{12.3}{\ohm}
+\end{equation}
+
+\begin{equation}
+A_{v2,Q3} = \frac{8}{8 + 12.3} = 0.39
+\end{equation}
+
+\subsubsection{Ganancia promedio de la etapa push-pull}
+
+En operaci\'on Clase AB, ambos transistores contribuyen cerca del cruce.
+La ganancia efectiva es un promedio ponderado:
+\begin{equation}
+A_{v2,avg} \approx \frac{A_{v2,Q2} + A_{v2,Q3}}{2}
+           = \frac{0.64 + 0.39}{2} \approx 0.52
+\label{eq:av2_avg}
+\end{equation}
+
+\noindent\textit{Nota: Q3 (2N3906) tiene menor \(\beta\) que Q2 (2N3904), lo que
+resulta en mayor impedancia de salida y menor ganancia durante el semiciclo
+negativo. Esta asimetr\'ia introduce algo de distorsi\'on arm\'onica.}
+
+%-----------------------------------------------------------------------------
+\subsection{Ganancia Total del Sistema}
+\label{sec:total_gain}
+%-----------------------------------------------------------------------------
+
+La ganancia total es el producto de las ganancias de cada etapa:
+
+\begin{equation}
+\boxed{A_{v,total} = |A_{v1}| \cdot A_{v2,avg} = 14.3 \times 0.52 \approx 7.4 \text{ a } 9.1}
+\label{eq:av_total}
+\end{equation}
+
+El rango refleja la aproximaci\'on del promedio: en la pr\'actica, la contribuci\'on
+de Q2 (mayor ganancia) domina cerca de los picos positivos, y el comportamiento
+Clase AB mejora la ganancia cerca del cruce.
+
+\textbf{Simulaci\'on SPICE: \(A_v = 9.1\)}
+
+Con una entrada de \SI{200}{\milli\volt_{pp}} y ganancia de 9.1:
+\begin{equation}
+V_{spk} = 0.2 \times 9.1 = \SI{1.82}{\volt_{pp}}
+\end{equation}
+
+La potencia entregada al parlante:
+\begin{equation}
+P_{spk} = \frac{V_{spk,rms}^2}{R_{SPK}}
+        = \frac{(1.82/2\sqrt{2})^2}{8}
+        = \frac{(0.643)^2}{8}
+        = \frac{0.414}{8}
+        = \SI{51.7}{\milli\watt}
+\end{equation}
+
+%-----------------------------------------------------------------------------
+\subsection{Impedancias de Entrada y Salida}
+%-----------------------------------------------------------------------------
+
+\subsubsection{Impedancia de entrada (vista desde el potenci\'ometro)}
+
+\begin{equation}
+Z_{in} = R_1 \| R_2 \| \left[r_{\pi 1} + (1+\beta_1) \cdot R_{E1}\right]
+\end{equation}
+
+\begin{equation}
+Z_{in} = 56\text{k} \| 10\text{k} \| \left[7.46\text{k} + 417.4 \times 47\right]
+       = 56\text{k} \| 10\text{k} \| 27.1\text{k}
+       = \SI{6.46}{\kilo\ohm}
+\label{eq:zin}
+\end{equation}
+
+\subsubsection{Impedancia de salida (vista desde el parlante)}
+
+\begin{equation}
+Z_{out} \approx r_{e,Q2/Q3}' + \frac{R_{fuente,base}}{1 + \beta} \approx \SI{5}{\ohm} \text{ a } \SI{12}{\ohm}
+\label{eq:zout}
+\end{equation}
+
+La baja impedancia de salida (\(\ll R_{SPK}\)) es la principal ventaja de la
+etapa push-pull: puede entregar corriente al parlante de baja impedancia
+sin p\'erdida significativa de se\~nal.
+
+%=============================================================================
+\section{An\'alisis en Frecuencia}
+\label{sec:freq}
+%=============================================================================
+
+La respuesta en frecuencia est\'a determinada por los condensadores del circuito.
+A frecuencias medias (banda pasante), los condensadores de acoplamiento son
+cortocircuitos y los par\'asitos son insignificantes. Fuera de esta banda, los
+condensadores introducen \textbf{polos} que aten\'uan la se\~nal.
+
+%-----------------------------------------------------------------------------
+\subsection{Polos de Baja Frecuencia}
+\label{sec:low_freq}
+%-----------------------------------------------------------------------------
+
+Tres condensadores contribuyen a la ca\'ida de ganancia a bajas frecuencias.
+Utilizamos el m\'etodo de \textbf{constantes de tiempo en cortocircuito} (SCTC)
+para estimar cada polo.
+
+\subsubsection{Polo de \texorpdfstring{\(C_1\)}{C1} (acoplamiento de entrada)}
+
+La resistencia vista por \(C_1\) es la suma de la impedancia de fuente y la
+impedancia de entrada:
+\begin{equation}
+R_{C1} = R_{fuente,pot} + Z_{in}
+\end{equation}
+
+A vol = 1: \(R_{pot,hi} = \SI{1}{\ohm}\), por lo que \(R_{fuente} \approx \SI{1}{\ohm}\).
+
+\begin{equation}
+R_{C1} = 1 + 6460 \approx \SI{6.46}{\kilo\ohm}
+\end{equation}
+
+\begin{equation}
+\boxed{f_{p,C1} = \frac{1}{2\pi \cdot C_1 \cdot R_{C1}}
+               = \frac{1}{2\pi \cdot 47\mu \cdot 6460}
+               = \SI{0.52}{\hertz}}
+\label{eq:fp_c1}
+\end{equation}
+
+Este polo est\'a muy por debajo del rango audible --- \(C_1\) est\'a bien dimensionado.
+
+\subsubsection{Polo de \texorpdfstring{\(C_E\)}{CE} (bypass de emisor)}
+
+La resistencia vista por \(C_E\) en el nodo \texttt{emid} es:
+
+\begin{equation}
+R_{CE} = R_{E2} \| \left(R_{E1} + r_{e1}' + \frac{R_B'}{1 + \beta_1}\right)
+\end{equation}
+
+donde \(R_B' = R_1 \| R_2 \| R_{fuente} \approx \SI{1}{\ohm}\)
+(con \(C_1\) en cortocircuito).
+
+\begin{equation}
+R_{CE} = 680 \| \left(47 + 17.9 + \frac{1}{417.4}\right)
+       = 680 \| 64.9
+       \approx \SI{59.3}{\ohm}
+\end{equation}
+
+\begin{equation}
+\boxed{f_{p,CE} = \frac{1}{2\pi \cdot C_E \cdot R_{CE}}
+               = \frac{1}{2\pi \cdot 47\mu \cdot 59.3}
+               = \SI{57.1}{\hertz}}
+\label{eq:fp_ce}
+\end{equation}
+
+\textbf{Este es el polo dominante de baja frecuencia.} Por debajo de \SI{57}{\hertz},
+\(C_E\) deja de derivar a \(R_{E2}\) y la ganancia cae porque la degeneraci\'on
+de emisor aumenta de \(R_{E1}\) a \(R_{E1} + R_{E2}\):
+
+\begin{equation}
+A_{v1,\text{baja freq}} = -\frac{R_L^{(1)}}{r_{e1}' + R_{E1} + R_{E2}}
+                         = -\frac{928}{17.9 + 47 + 680}
+                         = -\frac{928}{745}
+                         = -1.25
+\end{equation}
+
+Es decir, la ganancia de la Etapa 1 baja de 14.3 a solo 1.25 a frecuencias
+muy bajas (\(\sim 21\,\text{dB}\) de ca\'ida).
+
+\subsubsection{Polo de \texorpdfstring{\(C_{out}\)}{Cout} (acoplamiento de salida)}
+
+\begin{equation}
+R_{Cout} = R_{out,push-pull} + R_{SPK} \approx 5 + 8 = \SI{13}{\ohm}
+\end{equation}
+
+\begin{equation}
+\boxed{f_{p,Cout} = \frac{1}{2\pi \cdot C_{out} \cdot R_{Cout}}
+                  = \frac{1}{2\pi \cdot 470\mu \cdot 13}
+                  = \SI{26.0}{\hertz}}
+\label{eq:fp_cout}
+\end{equation}
+
+\subsubsection{Frecuencia de corte inferior (\texorpdfstring{\(-3\,\text{dB}\)}{-3 dB})}
+
+El m\'etodo SCTC da una cota superior:
+\begin{equation}
+f_L \leq \sum_i f_{p,i} = 0.52 + 57.1 + 26.0 = \SI{83.6}{\hertz}
+\end{equation}
+
+El polo dominante (\(C_E\)) determina la mayor contribuci\'on. En la pr\'actica,
+la frecuencia de corte inferior est\'a entre \SI{57}{\hertz} y \SI{84}{\hertz}.
+
+\medskip
+\noindent\textit{Implicaci\'on para audio: Los graves profundos (por debajo de
+\(\sim\SI{60}{\hertz}\)) sufren atenuaci\'on. Para mejorar la respuesta en graves,
+se podr\'ia aumentar \(C_E\) a \SI{470}{\micro\farad}, lo que bajar\'ia el polo
+a \(\sim\SI{5.7}{\hertz}\).}
+
+%-----------------------------------------------------------------------------
+\subsection{Polos de Alta Frecuencia}
+\label{sec:high_freq}
+%-----------------------------------------------------------------------------
+
+Los polos de alta frecuencia son determinados por las capacitancias par\'asitas
+de los transistores y el \textbf{efecto Miller}.
+
+\subsubsection{Efecto Miller en Q1}
+
+La capacitancia base-colector de Q1 (\(C_{BC} = C_{JC} = \SI{3.638}{\pico\farad}\))
+se amplifica por la ganancia de la etapa (efecto Miller):
+
+\begin{equation}
+C_{Miller} = C_{JC1} \cdot (1 + |A_{v1}|) = 3.638 \cdot (1 + 14.3)
+           = \SI{55.7}{\pico\farad}
+\end{equation}
+
+La capacitancia total en la base de Q1:
+\begin{equation}
+C_{in} = C_{JE1} + C_{Miller} = 4.493 + 55.7 = \SI{60.2}{\pico\farad}
+\end{equation}
+
+La frecuencia del polo Miller depende de la impedancia de fuente en la base:
+\begin{equation}
+f_{p,Miller} = \frac{1}{2\pi \cdot (R_B' \| r_{\pi 1}) \cdot C_{in}}
+\end{equation}
+
+Con \(R_B' \approx R_1 \| R_2 = \SI{8.48}{\kilo\ohm}\) (a vol\(=0.5\)):
+\begin{equation}
+f_{p,Miller} = \frac{1}{2\pi \cdot (8480 \| 7460) \cdot 60.2\text{p}}
+             = \frac{1}{2\pi \cdot 3970 \cdot 60.2 \times 10^{-12}}
+             = \SI{665}{\kilo\hertz}
+\end{equation}
+
+\subsubsection{Frecuencia de transici\'on (\texorpdfstring{\(f_T\)}{fT})}
+
+De los modelos SPICE, la frecuencia de transici\'on de los transistores:
+\begin{align}
+f_{T,\text{2N3904}} &= \frac{1}{2\pi \cdot T_F} = \frac{1}{2\pi \cdot 301.2 \times 10^{-12}}
+                     = \SI{528}{\mega\hertz} \\[4pt]
+f_{T,\text{2N3906}} &= \frac{1}{2\pi \cdot T_F} = \frac{1}{2\pi \cdot 179.3 \times 10^{-12}}
+                     = \SI{888}{\mega\hertz}
+\end{align}
+
+Ambos est\'an muy por encima del rango de audio.
+
+\subsubsection{Frecuencia de corte superior}
+
+\begin{equation}
+f_H \approx f_{p,Miller} \approx \SI{665}{\kilo\hertz}
+\end{equation}
+
+\textbf{La respuesta del amplificador es plana hasta m\'as de \SI{100}{\kilo\hertz}},
+cubriendo todo el rango audible con amplio margen.
+
+%-----------------------------------------------------------------------------
+\subsection{Resumen de Respuesta en Frecuencia}
+%-----------------------------------------------------------------------------
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcl}
+\toprule
+\textbf{Polo} & \textbf{Frecuencia} & \textbf{Componente} \\
+\midrule
+\(f_{p,C1}\) & \SI{0.52}{\hertz} & Acoplamiento de entrada \\
+\(f_{p,Cout}\) & \SI{26}{\hertz} & Acoplamiento de salida \\
+\(f_{p,CE}\) & \SI{57}{\hertz} & Bypass de emisor (dominante) \\
+\(f_{p,Miller}\) & \SI{665}{\kilo\hertz} & Efecto Miller en Q1 \\
+\bottomrule
+\end{tabular}
+\caption{Polos del amplificador.}
+\label{tab:poles}
+\end{table}
+
+\textbf{Ancho de banda}: \(\sim\SI{57}{\hertz}\) a \(\sim\SI{665}{\kilo\hertz}\).
+
+El diagrama de Bode esperado muestra:
+\begin{itemize}
+  \item Por debajo de \SI{57}{\hertz}: ca\'ida de \SI{-20}{\decibel}/d\'ecada
+        (polo de \(C_E\)).
+  \item Por debajo de \SI{26}{\hertz}: ca\'ida de \SI{-40}{\decibel}/d\'ecada
+        (polos de \(C_E + C_{out}\)).
+  \item Banda pasante (\SI{57}{\hertz} -- \SI{665}{\kilo\hertz}):
+        ganancia plana de \(20\log_{10}(9.1) = \SI{19.2}{\decibel}\).
+  \item Por encima de \SI{665}{\kilo\hertz}: ca\'ida de \SI{-20}{\decibel}/d\'ecada
+        (polo Miller).
+\end{itemize}
+
+%=============================================================================
+\section{Distorsi\'on de Cruce y Clase AB}
+\label{sec:crossover}
+%=============================================================================
+
+Sin el multiplicador \(V_{BE}\), las bases de Q2 y Q3 estar\'ian al mismo potencial
+(\(V(q2b) = V(q1c)\) en AC). Para que Q2 conduzca, se necesita
+\(V_{BE,Q2} > \SI{0.6}{\volt}\), y an\'alogamente para Q3. Existe una
+``zona muerta'' de \(\sim\SI{1.2}{\volt}\) donde \textit{ning\'un} transistor
+conduce, causando una fuerte distorsi\'on en se\~nales peque\~nas.
+
+El multiplicador \(V_{BE}\) (secci\'on~\ref{sec:vbe_mult}) elimina esta zona
+muerta al mantener una separaci\'on constante de \(\SI{1.54}{\volt}\) entre
+las bases, asegurando que ambos transistores tengan corriente de reposo.
+
+La ventaja adicional del multiplicador \(V_{BE}\) sobre dos diodos en serie es
+que su voltaje es \textbf{ajustable} mediante la relaci\'on \(R_{top}/R_{bot}\),
+y tiene \textbf{compensaci\'on t\'ermica}: como \(Q_{bias}\) est\'a acoplado
+t\'ermicamente con Q2 y Q3, su \(V_{BE}\) disminuye con la temperatura al mismo
+ritmo, previniendo el embalamiento t\'ermico.
+
+% >>> PENDIENTE: repetir cruce.png con 2-3 ciclos visibles <<<
+\imagenplaceholder{Detalle de la zona de cruce en V(spk)\\(repetir con zoom a 2--3 ciclos completos)}{img/cruce.png}
+
+\begin{figure}[H]
+\caption{Detalle de la zona de cruce por cero, mostrando la transici\'on suave
+entre semiciclos gracias a la polarizaci\'on Clase AB.}
+\label{fig:cruce}
+\end{figure}
+
+%=============================================================================
+\section{Control de Volumen}
+\label{sec:volume}
+%=============================================================================
+
+El potenci\'ometro de \SI{10}{\kilo\ohm} funciona como divisor resistivo variable
+entre la entrada y la etapa de amplificaci\'on:
+
+\begin{equation}
+V_{wiper} = V_{in} \cdot \frac{R_{pot,lo}}{R_{pot,hi} + R_{pot,lo}}
+          = V_{in} \cdot \frac{R_{pot} \cdot vol + 1}{R_{pot} + 2}
+          \approx V_{in} \cdot vol
+\end{equation}
+
+donde \(vol \in [0, 1]\) es la posici\'on del potenci\'ometro.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ccc}
+\toprule
+\textbf{vol} & \(V_{wiper}\) (de \SI{200}{\milli\volt_{pp}}) & \(V_{spk}\) esperado \\
+\midrule
+1.0 & \SI{200}{\milli\volt_{pp}} & \(\sim\SI{1.8}{\volt_{pp}}\) \\
+0.5 & \SI{100}{\milli\volt_{pp}} & \(\sim\SI{0.9}{\volt_{pp}}\) \\
+0.1 & \SI{20}{\milli\volt_{pp}} & \(\sim\SI{0.18}{\volt_{pp}}\) \\
+0.0 & \SI{0}{\volt} & \SI{0}{\volt} (silencio) \\
+\bottomrule
+\end{tabular}
+\caption{Efecto del potenci\'ometro de volumen.}
+\end{table}
+
+En el archivo SPICE, el par\'ametro \texttt{.param vol=1.0} controla la posici\'on.
+F\'isicamente, se implementa con un potenci\'ometro de \SI{10}{\kilo\ohm} logar\'itmico
+(tipo ``A'' o ``audio'') para una percepci\'on de volumen m\'as lineal al o\'ido humano.
+
+%=============================================================================
+\section{Resultados de Simulaci\'on}
+\label{sec:sim}
+%=============================================================================
+
+A continuaci\'on se muestran los resultados de simulaci\'on obtenidos en LTspice.
+
+%-----------------------------------------------------------------------------
+\subsection{An\'alisis Transitorio}
+%-----------------------------------------------------------------------------
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/transitorio.png}
+\caption{An\'alisis transitorio con senoidal de \SI{1}{\kilo\hertz}. Panel superior: V(in)
+$\sim$\SI{200}{\milli\volt_{pp}}. Panel medio: V(spk) amplificada $\sim 9\times$.
+Panel inferior: V(wiper) a la salida del potenci\'ometro.}
+\label{fig:transitorio}
+\end{figure}
+
+%-----------------------------------------------------------------------------
+\subsection{Respuesta en Frecuencia (Diagrama de Bode)}
+%-----------------------------------------------------------------------------
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/bode.png}
+\caption{Respuesta en frecuencia (diagrama de Bode). Magnitud plana de $\sim$\SI{23}{\decibel}
+en banda media, con ca\'ida por debajo de $\sim$\SI{60}{\hertz} (polo de $C_E$).
+El an\'alisis AC linealizado da mayor ganancia que el transitorio (\SI{19.2}{\decibel})
+porque ambos Q2 y Q3 conducen simult\'aneamente en el modelo de peque\~na se\~nal.}
+\label{fig:bode}
+\end{figure}
+
+%-----------------------------------------------------------------------------
+\subsection{Respuesta con Audio Real}
+%-----------------------------------------------------------------------------
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/audio_wav.png}
+\caption{Simulaci\'on con archivo WAV (fergalicious\_clip.wav, 5 segundos). Panel superior:
+V(in) $\sim$\SI{200}{\milli\volt_{pp}}. Panel inferior: V(spk) amplificada, preservando
+fielmente la envolvente del audio original.}
+\label{fig:audio_wav}
+\end{figure}
+
+%-----------------------------------------------------------------------------
+\subsection{Efecto del Potenci\'ometro}
+%-----------------------------------------------------------------------------
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/volumen.png}
+\caption{Efecto del potenci\'ometro de volumen. Panel superior: V(in) constante.
+Panel inferior: V(spk) para vol$\,=\,$1.0 (rojo), 0.5 (azul) y 0.1 (verde),
+mostrando atenuaci\'on proporcional.}
+\label{fig:volumen}
+\end{figure}
+
+%=============================================================================
+\section{Mapa de Nodos para Ensamblaje}
+\label{sec:nodemap}
+%=============================================================================
+
+Esta secci\'on facilita el armado f\'isico del circuito en protoboard o PCB.
+Cada nodo del circuito tiene un nombre \'unico; los componentes se conectan
+entre estos nodos.
+
+%-----------------------------------------------------------------------------
+\subsection{Identificaci\'on de Nodos}
+%-----------------------------------------------------------------------------
+
+\begin{table}[H]
+\centering
+\begin{tabular}{clp{7.5cm}}
+\toprule
+\textbf{N\textsuperscript{o}} & \textbf{Nodo} & \textbf{Descripci\'on} \\
+\midrule
+1  & \texttt{vcc}   & Alimentaci\'on positiva (+\SI{12}{\volt}) \\
+2  & \texttt{gnd}   & Tierra (0\,V), referencia com\'un \\
+3  & \texttt{in}    & Entrada de se\~nal (jack de audio) \\
+4  & \texttt{wiper} & Salida del potenci\'ometro (se\~nal atenuada) \\
+5  & \texttt{q1b}   & Base de Q1 \\
+6  & \texttt{q1e}   & Emisor de Q1 \\
+7  & \texttt{emid}  & Punto medio entre $R_{E1}$ y $R_{E2}$ \\
+8  & \texttt{q1c}   & Colector de Q1 / emisor de $Q_{bias}$ / base de Q3 \\
+9  & \texttt{q2b}   & Base de Q2 / colector de $Q_{bias}$ / terminal de $R_C$ \\
+10 & \texttt{qbb}   & Base de $Q_{bias}$ (nodo interno del multiplicador) \\
+11 & \texttt{out}   & Salida del push-pull (emisores de Q2 y Q3) \\
+12 & \texttt{spk}   & Terminal del parlante (despu\'es de $C_{out}$) \\
+\bottomrule
+\end{tabular}
+\caption{Lista de nodos del circuito.}
+\label{tab:nodes}
+\end{table}
+
+%-----------------------------------------------------------------------------
+\subsection{Tabla de Conexiones por Componente}
+%-----------------------------------------------------------------------------
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llccc}
+\toprule
+\textbf{Componente} & \textbf{Valor} & \textbf{Terminal 1} & \textbf{Terminal 2} & \textbf{Terminal 3} \\
+\midrule
+\multicolumn{5}{l}{\textit{Fuentes}} \\
+$V_{CC}$       & \SI{12}{\volt} DC & \texttt{vcc} & \texttt{gnd} & --- \\
+$V_{IN}$       & se\~nal audio      & \texttt{in}  & \texttt{gnd} & --- \\
+\midrule
+\multicolumn{5}{l}{\textit{Potenci\'ometro de volumen}} \\
+$R_{pot}$      & \SI{10}{\kilo\ohm} & \texttt{in} & \texttt{wiper} & \texttt{gnd} \\
+\midrule
+\multicolumn{5}{l}{\textit{Acoplamiento de entrada}} \\
+$C_1$          & \SI{47}{\micro\farad} & \texttt{wiper} (+) & \texttt{q1b} ($-$) & --- \\
+\midrule
+\multicolumn{5}{l}{\textit{Etapa 1: Emisor com\'un (Q1)}} \\
+$R_1$          & \SI{56}{\kilo\ohm} & \texttt{vcc}  & \texttt{q1b}  & --- \\
+$R_2$          & \SI{10}{\kilo\ohm} & \texttt{q1b}  & \texttt{gnd}  & --- \\
+$R_C$          & \SI{3.9}{\kilo\ohm} & \texttt{vcc} & \texttt{q2b}  & --- \\
+$R_{E1}$       & \SI{47}{\ohm}      & \texttt{q1e}  & \texttt{emid} & --- \\
+$R_{E2}$       & \SI{680}{\ohm}     & \texttt{emid} & \texttt{gnd}  & --- \\
+$C_E$          & \SI{47}{\micro\farad} & \texttt{emid} (+) & \texttt{gnd} ($-$) & --- \\
+Q1             & 2N3904 NPN         & C: \texttt{q1c} & B: \texttt{q1b} & E: \texttt{q1e} \\
+\midrule
+\multicolumn{5}{l}{\textit{Multiplicador $V_{BE}$}} \\
+$Q_{bias}$     & 2N3904 NPN         & C: \texttt{q2b} & B: \texttt{qbb} & E: \texttt{q1c} \\
+$R_{top}$      & \SI{4.7}{\kilo\ohm} & \texttt{q2b}  & \texttt{qbb}  & --- \\
+$R_{bot}$      & \SI{3.9}{\kilo\ohm} & \texttt{qbb}  & \texttt{q1c}  & --- \\
+\midrule
+\multicolumn{5}{l}{\textit{Etapa 2: Push-pull complementario}} \\
+Q2             & 2N3904 NPN         & C: \texttt{vcc} & B: \texttt{q2b} & E: \texttt{out} \\
+Q3             & 2N3906 PNP         & C: \texttt{gnd} & B: \texttt{q1c} & E: \texttt{out} \\
+\midrule
+\multicolumn{5}{l}{\textit{Salida}} \\
+$C_{out}$      & \SI{470}{\micro\farad} & \texttt{out} (+) & \texttt{spk} ($-$) & --- \\
+$R_{SPK}$      & \SI{8}{\ohm}       & \texttt{spk}  & \texttt{gnd}  & --- \\
+\bottomrule
+\end{tabular}
+\caption{Mapa de conexiones completo. Para transistores: C = Colector, B = Base, E = Emisor.}
+\label{tab:connections}
+\end{table}
+
+%-----------------------------------------------------------------------------
+\subsection{Pinout de los Transistores}
+%-----------------------------------------------------------------------------
+
+\noindent\textbf{2N3904 (NPN)} y \textbf{2N3906 (PNP)} --- encapsulado TO-92,
+vista frontal (lado plano hacia el lector):
+
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+Pin izquierdo & Pin central & Pin derecho \\
+\midrule
+Emisor (E) & Base (B) & Colector (C) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\medskip
+\noindent\textit{Verificar siempre con el datasheet del fabricante espec\'ifico,
+ya que el pinout puede variar.}
+
+%-----------------------------------------------------------------------------
+\subsection{Gu\'ia de Ensamblaje en Protoboard}
+%-----------------------------------------------------------------------------
+
+Sugerencias para el armado f\'isico:
+
+\begin{enumerate}
+  \item \textbf{Alimentaci\'on}: Conectar los rieles de la protoboard a \(V_{CC}\)
+        (+\SI{12}{\volt}) y GND. Colocar un condensador de desacoplo de
+        \SI{100}{\micro\farad} entre \texttt{vcc} y \texttt{gnd} cerca de los
+        transistores de salida.
+
+  \item \textbf{Etapa 1} (Q1): Montar primero el divisor \(R_1\)-\(R_2\),
+        luego Q1 con sus resistencias de emisor (\(R_{E1}\), \(R_{E2}\), \(C_E\)).
+
+  \item \textbf{Multiplicador \(V_{BE}\)}: Montar \(Q_{bias}\) f\'isicamente
+        cerca de Q2 y Q3 para acoplamiento t\'ermico.
+
+  \item \textbf{Push-pull}: Q2 y Q3 con sus emisores conectados al mismo nodo
+        (\texttt{out}).
+
+  \item \textbf{Salida}: \(C_{out}\) al parlante. \textbf{Respetar polaridad}
+        del electrol\'itico: (+) hacia \texttt{out} (que est\'a a \(\sim\SI{5.5}{\volt}\) DC).
+
+  \item \textbf{Entrada}: Potenci\'ometro y \(C_1\). Respetar polaridad de \(C_1\):
+        (+) hacia \texttt{wiper}.
+
+  \item \textbf{Verificar} el punto de operaci\'on DC antes de conectar la se\~nal:
+        medir \(V_{out} \approx \SI{5.5}{\volt}\), \(V_{B1} \approx \SI{1.8}{\volt}\).
+\end{enumerate}
+
+%=============================================================================
+\section{Conclusiones}
+%=============================================================================
+
+\begin{enumerate}
+  \item El amplificador Clase AB push-pull complementario logra una ganancia
+        de \(\sim 9\times\) (\SI{19.2}{\decibel}), suficiente para llevar
+        una se\~nal de \SI{200}{\milli\volt_{pp}} a \SI{1.8}{\volt_{pp}} en
+        un parlante de \SI{8}{\ohm}.
+
+  \item La etapa de emisor com\'un (Q1) proporciona toda la ganancia de voltaje
+        (\(\sim 14\times\)), mientras que la etapa push-pull proporciona la
+        ganancia de corriente necesaria para manejar la baja impedancia del
+        parlante.
+
+  \item El multiplicador \(V_{BE}\) es cr\'itico para eliminar la distorsi\'on
+        de cruce, generando \(\sim\SI{1.54}{\volt}\) de separaci\'on entre las
+        bases del par push-pull.
+
+  \item El ancho de banda cubre el rango audible, con el polo dominante de baja
+        frecuencia en \(\sim\SI{57}{\hertz}\) determinado por \(C_E\).
+        Para mejorar la respuesta en graves, incrementar \(C_E\).
+
+  \item El potenci\'ometro de \SI{10}{\kilo\ohm} permite control lineal del
+        volumen de silencio a m\'aximo.
+
+  \item La potencia m\'axima entregada al parlante es \(\sim\SI{50}{\milli\watt}\),
+        adecuada para escucha personal en ambientes silenciosos.
+\end{enumerate}
+
+\end{document}
