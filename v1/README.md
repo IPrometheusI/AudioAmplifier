@@ -6,6 +6,7 @@ distintos: el dibujo de EasyEDA y el diseño en clase AB que describe el informe
 | Carpeta | Contenido |
 | --- | --- |
 | [`esquematico/`](esquematico/) | `esquematico.json`, dibujo de EasyEDA con dos 2N3904 |
+| [`PCB/`](PCB/) | Imágenes de la placa de EasyEDA, tomadas de la entrega del curso |
 | [`simulacion/`](simulacion/) | Circuitos de SPICE y sus resultados en CSV |
 | [`informe/`](informe/) | Informe en LaTeX del diseño en clase AB, con sus gráficas |
 | `audio/` | Canción usada como señal de prueba. No se incluye en el repositorio por derechos de autor |
@@ -21,6 +22,17 @@ de la época del curso.
 **Diseño del informe.** Un emisor común, un multiplicador de VBE y un par complementario
 2N3904/2N3906, alimentados con 12 V. Es el circuito de
 [`amplificador.spice`](simulacion/amplificador.spice).
+
+## Placa de EasyEDA
+
+Diseño del primer circuito, de mayo de 2023, para el curso Circuitos Discretos (EL-3212). Se hizo
+solo en EasyEDA y no se fabricó; las imágenes se conservan como recuerdo.
+
+| Modelo 3D | Vista superior |
+| :---: | :---: |
+| ![Modelo 3D](PCB/render_3d.png) | ![Vista superior](PCB/vista_superior.png) |
+| **Pistas** | **Esquemático** |
+| ![Pistas](PCB/pistas.png) | ![Esquemático](PCB/esquematico.png) |
 
 ## Resultados simulados con 8 Ω y 1 kHz
 

@@ -19,8 +19,8 @@ El repositorio reúne dos versiones del proyecto.
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="v1/informe/img/transitorio.png" alt="Simulación transitoria de la versión 1" width="420"><br>
-      <sub>Diseño y simulación del curso, con 2N3904 y 2N3906</sub>
+      <img src="v1/PCB/render_3d.png" alt="Modelo 3D de la placa de la versión 1" width="420"><br>
+      <sub>Placa del curso, diseñada en EasyEDA con dos 2N3904</sub>
     </td>
     <td align="center" width="50%">
       <img src="v2/3D/docs/vistas.png" alt="Modelo 3D de la carcasa de la versión 2" width="420"><br>
@@ -30,6 +30,7 @@ El repositorio reúne dos versiones del proyecto.
   <tr>
     <td align="center" width="50%">
       <a href="#versión-1-diseño-del-curso"><b>Ver versión 1</b></a> ·
+      <a href="v1/README.md#placa-de-easyeda">PCB</a> ·
       <a href="v1/README.md">Archivos originales</a>
     </td>
     <td align="center" width="50%">
@@ -69,9 +70,25 @@ Todas las cifras son de simulación, con 8 Ω y 1 kHz.
 
 ## Versión 1: diseño del curso
 
-El punto de partida fue un dibujo en EasyEDA con dos 2N3904 y, después, un diseño en clase AB
-desarrollado en un informe. Los archivos están en [`v1/`](v1/README.md) sin modificar, junto con un
-análisis de lo que limitaba a cada circuito.
+Se hizo en 2023 para el curso Circuitos Discretos (EL-3212) y tiene dos circuitos.
+
+**Primer circuito, con placa.** Dos 2N3904: el primero amplifica la tensión y el segundo entrega la
+corriente al parlante. La [placa](v1/README.md#placa-de-easyeda) se diseñó en EasyEDA y no se
+fabricó.
+
+| Esquemático | Pistas |
+| :---: | :---: |
+| ![Esquemático de la versión 1](v1/PCB/esquematico.png) | ![Pistas de la placa de la versión 1](v1/PCB/pistas.png) |
+
+**Segundo circuito, en el informe.** Un diseño en clase AB con 2N3904 y 2N3906, que se quedó en
+simulación:
+
+<p align="center">
+  <img src="v1/informe/img/transitorio.png" alt="Simulación transitoria del circuito del informe" width="520"><br>
+  <sub>Tensión en el parlante, en la perilla y en la entrada</sub>
+</p>
+
+Los archivos originales y lo que limitaba a cada circuito están en [`v1/`](v1/README.md).
 
 ## Versión 2: amplificador en una placa
 
