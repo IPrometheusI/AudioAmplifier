@@ -34,6 +34,7 @@ El repositorio reúne dos versiones del proyecto.
     </td>
     <td align="center" width="50%">
       <a href="#versión-2-amplificador-en-una-placa"><b>Ver versión 2</b></a> ·
+      <a href="#resultados">Resultados</a> ·
       <a href="v2/paper/Amplificador_v2.pdf">Paper</a> ·
       <a href="v2/PCB/README.md">PCB</a> ·
       <a href="v2/3D/README.md">Diseño 3D</a> ·
@@ -88,6 +89,44 @@ análisis de lo que limitaba a cada circuito.
 | ![Placa](v2/PCB/docs/render_3d.png) | ![Carcasa](v2/3D/docs/explosion.png) |
 
 El funcionamiento y las especificaciones están en [`v2/`](v2/README.md).
+
+### Resultados
+
+Simulados en ngspice con 9 V y 8 Ω. Los datos de cada gráfica están en
+[`v2/validacion/resultados/`](v2/validacion/resultados/).
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/v2_distorsion.png" alt="Distorsión según la potencia en las dos versiones" width="420"><br>
+      <sub>Con la misma distorsión del 10 %, la v2 entrega 18 veces la potencia de la v1.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/v2_ondas.png" alt="Forma de onda en el parlante con 0,28 V y 0,45 V de entrada" width="420"><br>
+      <sub>A 0,66 W la onda sale limpia. Con demasiada entrada, se recorta por igual arriba y abajo.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/v2_musica.png" alt="Señal de prueba con seis tonos a la entrada y en el parlante" width="420"><br>
+      <sub>Con varios tonos a la vez, el error es del 0,3 %. La salida está invertida, algo que no se oye.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/v2_frecuencia.png" alt="Respuesta en frecuencia con una resistencia y con un modelo de parlante" width="420"><br>
+      <sub>Cubre todo el rango audible. Con un parlante real sube hasta 2 dB en graves y agudos.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/v2_volumen.png" alt="Volumen según el giro de la perilla" width="420"><br>
+      <sub>El volumen crece de forma gradual desde el 5 % del giro. A media vuelta queda en −12 dB.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/v2_reposo.png" alt="Histograma de la corriente de reposo de 300 placas" width="420"><br>
+      <sub>Con tolerancias al azar, de 10 a 45 °C y de 8,4 a 9,6 V, ninguna placa necesita ajustes.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Validación
 

@@ -28,6 +28,41 @@ simulación; falta comprobarlo con la placa armada.
 | Temperatura de unión, sin disipador | 50 °C a 25 °C de ambiente; 67 °C en el peor caso |
 | Relación señal a ruido | 105 dB respecto a 0,5 W |
 
+## Gráficas
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="../../docs/images/v2_distorsion.png" alt="Distorsión según la potencia en las dos versiones" width="420"><br>
+      <sub>Con la misma distorsión del 10 %, la v2 entrega 18 veces la potencia de la v1.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="../../docs/images/v2_ondas.png" alt="Forma de onda en el parlante con 0,28 V y 0,45 V de entrada" width="420"><br>
+      <sub>A 0,66 W la onda sale limpia. Con demasiada entrada, se recorta por igual arriba y abajo.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="../../docs/images/v2_musica.png" alt="Señal de prueba con seis tonos a la entrada y en el parlante" width="420"><br>
+      <sub>Con varios tonos a la vez, el error es del 0,3 %. La salida está invertida, algo que no se oye.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="../../docs/images/v2_frecuencia.png" alt="Respuesta en frecuencia con una resistencia y con un modelo de parlante" width="420"><br>
+      <sub>Cubre todo el rango audible. Con un parlante real sube hasta 2 dB en graves y agudos.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="../../docs/images/v2_volumen.png" alt="Volumen según el giro de la perilla" width="420"><br>
+      <sub>El volumen crece de forma gradual desde el 5 % del giro. A media vuelta queda en −12 dB.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="../../docs/images/v2_reposo.png" alt="Histograma de la corriente de reposo de 300 placas" width="420"><br>
+      <sub>Con tolerancias al azar, de 10 a 45 °C y de 8,4 a 9,6 V, ninguna placa necesita ajustes.</sub>
+    </td>
+  </tr>
+</table>
+
 ## Comparación con la v1
 
 Con el mismo programa se simulan los dos circuitos de la [v1](../../v1/README.md). A 9 V, el diseño
@@ -49,9 +84,10 @@ mismas condiciones.
 ```sh
 python3 validar.py             # todos los ensayos (alrededor de 1 min); termina con error si algo no cumple
 python3 validar.py potencia    # solo los indicados
+python3 graficas.py            # redibuja las gráficas con los resultados guardados
 ```
 
-Requiere ngspice, numpy y KiCad 10. Ensayos: `modelos`, `reposo`, `potencia`, `frecuencia`, `volumen`,
+Requiere ngspice, numpy, KiCad 10 y, para las gráficas, matplotlib. Ensayos: `modelos`, `reposo`, `potencia`, `frecuencia`, `volumen`,
 `estabilidad`, `encendido`, `alimentacion`, `termico`, `ruido`, `musica`, `version1` y `kicad`.
 
 | Archivo | Contenido |
@@ -59,4 +95,5 @@ Requiere ngspice, numpy y KiCad 10. Ensayos: `modelos`, `reposo`, `potencia`, `f
 | [`amplificador.inc`](amplificador.inc) | Circuito, con las referencias del esquemático |
 | [`modelos.lib`](modelos.lib) | Modelos de transistores, diodos, jack, perilla e interruptor |
 | [`validar.py`](validar.py) | Ensayos y límites |
+| [`graficas.py`](graficas.py) | Gráficas de este README |
 | [`resultados/`](resultados/) | Un CSV por ensayo y `resumen.json` |
